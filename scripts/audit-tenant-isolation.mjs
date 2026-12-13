@@ -71,6 +71,7 @@ const TENANT_TABLES = new Set([
   "training_assessments",
   "training_measurements",
   "training_photos",
+  "waitlist_entries",
 ]);
 
 /** 主キー自体が clinic_id を兼ねるテーブル（id カラムでフィルタ） */

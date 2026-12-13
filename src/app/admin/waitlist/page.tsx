@@ -12,6 +12,7 @@ import { Loader2, Clock, Trash2, RefreshCw, Plus, X } from "lucide-react";
 import { toast } from "sonner";
 import { getMyClinicId } from "@/app/actions/auth";
 import { createWaitlistEntryByStaff } from "@/app/actions/adminReserve";
+import WaitlistV2Section from "@/components/admin/WaitlistV2Section";
 
 interface WaitlistEntry {
   id: string;
@@ -167,6 +168,9 @@ export default function WaitlistPage() {
           </Button>
         </div>
       </div>
+
+      {/* 新しいキャンセル待ち（waitlist v2）。フラグONの院だけ表示される */}
+      <WaitlistV2Section />
 
       {/* 受付スタッフが電話・直接受付のキャンセル待ちを手入力する */}
       <Dialog open={addOpen} onOpenChange={(o) => { setAddOpen(o); if (!o) resetForm(); }}>

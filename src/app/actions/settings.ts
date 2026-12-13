@@ -147,6 +147,11 @@ export type ClinicSettings = {
   // 料金プラン。free=基本機能 / premium=画像・動画・生成AI画像など上位機能も。
   // 販売者制御のため settingsData には載せない（オーナーの設定UIからは変更不可・読み取り専用）。
   plan?: "free" | "premium" | null;
+  // ── 院ごとの機能ON/OFF（2026-12-13 本人指示）──
+  // 機能を実装する/しないは院ごとに判断する。新機能は既定OFF（キーが無い＝OFF）。
+  feature_flags?: import("@/lib/feature-flags").FeatureFlags | null;
+  // キャンセル待ちで「今日は難しいかもしれません」を出す境目（その日の待ち人数。既定2）
+  waitlist_hard_threshold?: number | null;
 };
 
 
@@ -313,6 +318,13 @@ export async function updateClinicSettings(
     auto_remind_enabled: settings.auto_remind_enabled,
     auto_remind_time: settings.auto_remind_time,
     auto_birthday_enabled: settings.auto_birthday_enabled,
+    // 院ごとの機能ON/OFF（同上：undefined のときはキー自体送らない）。
+    // 保存前に知っているキーだけに削る（画面から来る値は信用しない）。
+    feature_flags:
+      settings.feature_flags === undefined
+        ? undefined
+        : (await import("@/lib/feature-flags")).normalizeFeatureFlags(settings.feature_flags),
+    waitlist_hard_threshold: settings.waitlist_hard_threshold,
   };
 
   const targetData = {
