@@ -87,7 +87,7 @@ CREATE TABLE IF NOT EXISTS public.register_transaction_lines (
   tax_rate        INTEGER NOT NULL DEFAULT 10 CHECK (tax_rate IN (0, 8, 10)),
   detail          JSONB,
   sort_order      INTEGER NOT NULL DEFAULT 0,
-  CONSTRAINT register_transaction_lines_amount_check CHECK (amount = unit_price * quantity)
+  CONSTRAINT register_transaction_lines_amount_eq_check CHECK (amount = unit_price * quantity)
 );
 
 CREATE INDEX IF NOT EXISTS idx_register_transaction_lines_tx
