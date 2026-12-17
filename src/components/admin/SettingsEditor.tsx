@@ -415,6 +415,7 @@ export default function SettingsEditor({ initialSettings }: { initialSettings: C
                 { key: "waitlist_v2", label: "新しいキャンセル待ち", desc: "患者さんが時間の幅と担当希望（どちらでもよい可）を選んで申し込む形。空き連絡から10分以内に返信がなければ次の方へ権利が移ります。患者向けページは /waitlist です。", ready: true },
                 { key: "line_survey", label: "施術後のLINEアンケート", desc: "対象（初めての方のみ／3カ月以上来てなかった方のみ等）は実装時に選べる形にします。", ready: false },
                 { key: "questionnaire_editor", label: "Web問診票の項目編集", desc: "院ごとに聞きたい項目を自分たちで編集・追加できる形にします。", ready: false },
+                { key: "android_register", label: "Androidレジ連携", desc: "Androidタブレットのレジから、今日の予約タップで宛名を入れて会計し、売上へ自動で反映します。院ごとにON/OFFできます（ボールとからだでデータは混ざりません）。", ready: true },
               ] as const).map((feature) => {
                 const flags = settings?.feature_flags ?? {};
                 const isOn = flags[feature.key] === true;

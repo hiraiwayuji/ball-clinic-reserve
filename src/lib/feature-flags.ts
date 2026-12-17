@@ -9,7 +9,7 @@
  * clinic_settings 行（id = clinic_id）からだけ読むこと。
  */
 
-export const FEATURE_KEYS = ["waitlist_v2", "line_survey", "questionnaire_editor"] as const;
+export const FEATURE_KEYS = ["waitlist_v2", "line_survey", "questionnaire_editor", "android_register"] as const;
 
 export type FeatureKey = (typeof FEATURE_KEYS)[number];
 
