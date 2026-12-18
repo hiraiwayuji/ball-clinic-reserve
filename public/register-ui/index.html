@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ボール接骨院 レジ（試作）</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1><span id="clinic-title">ボール接骨院</span> レジ <span class="badge">試作</span></h1>
+  <nav>
+    <button id="tab-register" class="tab active">会計</button>
+    <button id="tab-history" class="tab">履歴・集計</button>
+  </nav>
+  <div class="datebox">
+    <label>施術日 <input type="date" id="service-date"></label>
+    <span id="fee-version" class="fee-version"></span>
+  </div>
+</header>
+
+<main id="view-register">
+  <section class="left">
+    <div class="card">
+      <h2>患者名（任意・領収書の宛名）</h2>
+      <input type="text" id="patient-name" placeholder="例：山田 太郎" autocomplete="off" list="recent-names">
+      <datalist id="recent-names"></datalist>
+      <div id="recent-name-chips" class="namechips"></div>
+      <div id="selected-patient" class="note"></div>
+      <div class="rowlabel">今日の予約（タップで宛名が入ります）</div>
+      <div id="reservation-list" class="reservation-list"><div class="note">接骨院ツール未接続です。「履歴・集計」タブの設定で接続すると、今日の予約がここに出ます。</div></div>
+      <div class="customrow">
+        <input type="text" id="patient-search" placeholder="患者検索（名前の一部）" autocomplete="off">
+        <button id="patient-search-btn">検索</button>
+      </div>
+      <div id="patient-search-results" class="reservation-list"></div>
+      <div class="note">未接続のときは、一度入れた名前をこの端末に覚えてタップで選べます。院が切り替わると、名前・履歴・グッズ価格は院ごとに分けて保存します。</div>
+    </div>
+
+    <div class="card insurance">
+      <h2>保険（柔整療養費）</h2>
+      <div class="btnrow" id="visit-row">
+        <button data-visit="shoken">初検</button>
+        <button data-visit="saiken">再検</button>
+        <button data-visit="koryo" class="sel">後療のみ</button>
+        <button data-visit="none">保険なし</button>
+      </div>
+      <div class="rowlabel">部位数</div>
+      <div class="btnrow" id="sites-row">
+        <button data-sites="1" class="sel">1部位</button>
+        <button data-sites="2">2部位</button>
+        <button data-sites="3">3部位</button>
+        <button data-sites="4">4部位</button>
+      </div>
+      <div class="rowlabel">処置（後療時）</div>
+      <div class="btnrow" id="proc-row">
+        <button data-proc="onan">温罨法</button>
+        <button data-proc="reian">冷罨法</button>
+        <button data-proc="denryo">電療</button>
+        <button data-proc="meisai" class="sel">明細書発行加算</button>
+      </div>
+      <div class="rowlabel">初検料加算（初検時のみ）</div>
+      <div class="btnrow" id="addon-row">
+        <button data-addon="" class="sel">なし</button>
+        <button data-addon="jikangai">時間外</button>
+        <button data-addon="kyujitsu">休日</button>
+        <button data-addon="shinya">深夜</button>
+      </div>
+      <div class="rowlabel">自己負担割合</div>
+      <div class="btnrow" id="rate-row">
+        <button data-rate="0.3" class="sel">3割</button>
+        <button data-rate="0.2">2割</button>
+        <button data-rate="0.1">1割</button>
+        <button data-rate="0">0割（公費等）</button>
+      </div>
+      <div id="insurance-detail" class="detail"></div>
+    </div>
+
+    <div class="card selfpay">
+      <h2>実費メニュー（税込）</h2>
+      <div class="menugrid" id="menu-grid"></div>
+      <div class="customrow">
+        <input type="text" id="custom-name" placeholder="その他（品名）">
+        <input type="number" id="custom-amount" placeholder="金額" inputmode="numeric">
+        <button id="custom-add">追加</button>
+      </div>
+      <div id="selfpay-list" class="detail"></div>
+    </div>
+
+    <div class="card goods">
+      <h2>グッズ販売（税込価格）</h2>
+      <div class="menugrid" id="goods-grid"></div>
+      <div class="customrow">
+        <input type="text" id="goods-custom-name" placeholder="その他グッズ（品名）">
+        <input type="number" id="goods-custom-amount" placeholder="税込価格" inputmode="numeric">
+        <select id="goods-custom-tax" aria-label="消費税率">
+          <option value="10">10%</option>
+          <option value="8">8%（軽減）</option>
+        </select>
+        <button id="goods-custom-add">追加</button>
+      </div>
+      <div id="goods-list" class="detail"></div>
+      <div class="note">価格はすべて税込で表示・計算します。テーピングは10%、プロテインの税率は未決定のため、仮に8%（軽減税率）にしています。決まったら教えてください。</div>
+    </div>
+  </section>
+
+  <aside class="right">
+    <div class="card totals">
+      <div class="trow"><span>保険 自己負担</span><strong id="t-insurance">¥0</strong></div>
+      <div class="trow"><span>実費</span><strong id="t-selfpay">¥0</strong></div>
+      <div class="trow"><span>グッズ</span><strong id="t-goods">¥0</strong></div>
+      <div class="trow grand"><span>合計</span><strong id="t-total">¥0</strong></div>
+      <div class="tnote" id="t-note"></div>
+    </div>
+
+    <div class="card">
+      <h2>支払い方法</h2>
+      <div class="btnrow wrap" id="pay-row">
+        <button data-pay="cash" class="sel">現金</button>
+        <button data-pay="paypay">PayPay</button>
+        <button data-pay="dbarai">d払い</button>
+        <button data-pay="aupay">au PAY</button>
+        <button data-pay="card">カード</button>
+        <button data-pay="other">その他</button>
+      </div>
+      <div id="cash-box">
+        <div class="rowlabel">預かり金</div>
+        <div class="btnrow wrap" id="tender-quick">
+          <button data-tender="1000">1,000</button>
+          <button data-tender="5000">5,000</button>
+          <button data-tender="10000">10,000</button>
+          <button data-tender="exact">ちょうど</button>
+        </div>
+        <input type="number" id="tendered" placeholder="預かり金額" inputmode="numeric">
+        <div class="trow"><span>お釣り</span><strong id="t-change">—</strong></div>
+      </div>
+    </div>
+
+    <button id="checkout" class="checkout">会計確定・領収書</button>
+    <button id="clear" class="clear">クリア</button>
+  </aside>
+</main>
+
+<main id="view-history" hidden>
+  <section class="card">
+    <h2>当日集計 <span id="summary-date"></span></h2>
+    <div id="summary" class="detail"></div>
+    <div class="btnrow">
+      <button id="export-json">連携JSONを書き出し（register_transactions形式）</button>
+    </div>
+  </section>
+  <section class="card">
+    <h2>設定</h2>
+    <label>インボイス登録番号（空欄なら印字しない）
+      <input type="text" id="invoice-no" placeholder="T1234567890123" style="font-size:17px;padding:10px;border:2px solid #cbd5e1;border-radius:10px">
+    </label>
+    <button id="invoice-save" style="font-size:16px;padding:12px 20px;border:0;border-radius:10px;background:#14532d;color:#fff;cursor:pointer">保存</button>
+    <div class="note">現行レシートには登録番号の印字がありません。登録事業者の場合のみ入力してください。</div>
+    <h2 style="margin-top:20px">接骨院ツール連携</h2>
+    <div class="note">接続先は院ごとの接骨院ツールです（ボールとからだは別々の接続先・別々のアカウント）。トークンはログイン済みユーザーのアクセストークンを入れてください。service_roleキーは絶対に入れないでください。</div>
+    <label>接続先URL（例: https://ball-clinic-reserve.vercel.app）
+      <input type="url" id="api-base" placeholder="https://…" style="width:100%;font-size:17px;padding:10px;border:2px solid #cbd5e1;border-radius:10px">
+    </label>
+    <label>アクセストークン
+      <input type="password" id="api-token" placeholder="Supabase Auth アクセストークン" style="width:100%;font-size:17px;padding:10px;border:2px solid #cbd5e1;border-radius:10px">
+    </label>
+    <div class="btnrow" style="margin-top:10px">
+      <button id="api-save">保存して接続</button>
+      <button id="api-refresh">今日の予約を再取得</button>
+      <button id="api-resend">未送信を再送</button>
+    </div>
+    <div id="api-status" class="note"></div>
+  </section>
+  <section class="card">
+    <h2>会計履歴（取消は削除せずvoid）</h2>
+    <div id="history-list"></div>
+  </section>
+</main>
+
+<div id="receipt-modal" hidden>
+  <div class="modal-box">
+    <div id="receipt-paper"></div>
+    <div class="modal-actions">
+      <button id="receipt-print">印刷（ブラウザ）</button>
+      <button id="receipt-escpos">ESC/POSデータを保存</button>
+      <button id="receipt-close">閉じる</button>
+    </div>
+    <p class="note">TM-T20II（Bluetooth SPP）への実印刷はネイティブAndroidラッパーで接続します（README参照）。</p>
+  </div>
+</div>
+
+<script src="calc.js"></script>
+<script src="escpos.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
