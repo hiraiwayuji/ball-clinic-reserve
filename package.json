@@ -20,7 +20,9 @@
     "smoke": "node scripts/post-deploy-smoke.mjs",
     "verify:clinic": "node scripts/verify-clinic-identity.mjs",
     "check:schema": "node scripts/preflight-schema.mjs",
-    "audit:schema": "node scripts/preflight-schema.mjs --all"
+    "audit:schema": "node scripts/preflight-schema.mjs --all",
+    "test:waitlist": "node scripts/test-waitlist-v2.mjs",
+    "test:register": "node scripts/test-register-integration.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.82.0",

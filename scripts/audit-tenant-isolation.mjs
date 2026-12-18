@@ -56,6 +56,9 @@ const TENANT_TABLES = new Set([
   "payment_categories",
   "pending_expenses",
   "pending_settings_changes",
+  "register_transaction_lines",
+  "register_transaction_projections",
+  "register_transactions",
   "reminders",
   "reservation_courses",
   "reservation_rooms",
@@ -71,6 +74,7 @@ const TENANT_TABLES = new Set([
   "training_assessments",
   "training_measurements",
   "training_photos",
+  "waitlist_entries",
 ]);
 
 /** 主キー自体が clinic_id を兼ねるテーブル（id カラムでフィルタ） */
