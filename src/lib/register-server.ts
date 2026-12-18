@@ -12,6 +12,7 @@ import { NextResponse } from "next/server";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { supabaseUrl, supabaseAnonKey } from "@/lib/supabase/env";
 import { isFeatureEnabled } from "@/lib/feature-flags";
+import { createClient as createServerSupabaseClient } from "@/lib/supabase/server";
 import { normalizeRegisterSettings, type RegisterClinicSettings } from "@/lib/register-core";
 import { DEFAULT_TALLY_COLUMNS, type TallyColumn } from "@/lib/tally-columns";
 
@@ -67,21 +68,41 @@ export async function authenticateRegister(request: Request): Promise<RegisterAu
 
   const header = request.headers.get("authorization") ?? "";
   const token = header.startsWith("Bearer ") ? header.slice(7).trim() : "";
-  if (!token) return fail("ログインが必要です", 401);
 
   const url = supabaseUrl();
   const anonKey = supabaseAnonKey();
   const service = serviceClient();
   if (!url || !anonKey || !service) return fail("サーバー設定が未完了です", 500);
 
-  // Bearer トークンの持ち主を確認（anonキー＋トークン。service_roleは使わない）
-  const userClient = createClient(url, anonKey, {
-    auth: { persistSession: false },
-    global: { headers: { Authorization: `Bearer ${token}` } },
-  });
-  const { data: userData, error: userError } = await userClient.auth.getUser(token);
-  if (userError || !userData.user) return fail("ログインの有効期限が切れています", 401);
-  const userId = userData.user.id;
+  let userId = "";
+  if (token) {
+    // Bearer トークンの持ち主を確認（anonキー＋トークン。service_roleは使わない）
+    const userClient = createClient(url, anonKey, {
+      auth: { persistSession: false },
+      global: { headers: { Authorization: `Bearer ${token}` } },
+    });
+    const { data: userData, error: userError } = await userClient.auth.getUser(token);
+    if (userError || !userData.user) return fail("ログインの有効期限が切れています", 401);
+    userId = userData.user.id;
+  } else {
+    // 同一オリジンの管理画面（レジ連携チェック画面など）からは Cookie セッションでも可。
+    // CSRF対策: POST は Origin が自ホストと一致する場合だけ許可する。
+    if (request.method === "POST") {
+      const origin = request.headers.get("origin") ?? "";
+      const host = request.headers.get("host") ?? "";
+      let originHost = "";
+      try {
+        originHost = new URL(origin).host;
+      } catch {
+        originHost = "";
+      }
+      if (!originHost || originHost !== host) return fail("ログインが必要です", 401);
+    }
+    const cookieClient = await createServerSupabaseClient();
+    const { data: userData, error: userError } = await cookieClient.auth.getUser();
+    if (userError || !userData.user) return fail("ログインが必要です", 401);
+    userId = userData.user.id;
+  }
 
   // このデプロイの院に所属しているか（user_id + clinic_id で絞る。他院所属では通らない）
   const { data: membership } = await service
