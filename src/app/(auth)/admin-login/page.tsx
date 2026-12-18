@@ -37,6 +37,9 @@ function AdminLoginContent() {
   const [resetSent, setResetSent] = useState(false);
   const router = useRouter();
   const searchParams = useSearchParams();
+  // ログイン後に戻る先（レジ画面など）。自サイト内のパスだけ許可する。
+  const nextParam = searchParams.get("next") ?? "";
+  const nextPath = /^\/[a-zA-Z0-9\/_-]*$/.test(nextParam) ? nextParam : "/admin";
 
   // URL の ?error=... を読んでメッセージ表示（checkAdminAuth からのリダイレクト用）
   useEffect(() => {
@@ -55,7 +58,7 @@ function AdminLoginContent() {
       setIsDemoLoading(false);
       return;
     }
-    router.push("/admin");
+    router.push(nextPath);
     router.refresh();
   };
 
@@ -73,7 +76,7 @@ function AdminLoginContent() {
       return;
     }
 
-    router.push("/admin");
+    router.push(nextPath);
     router.refresh();
   };
 
