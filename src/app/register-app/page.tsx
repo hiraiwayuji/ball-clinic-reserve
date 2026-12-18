@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
  * Androidアプリ（WebView）からはこのページを開き、印刷はJSブリッジ経由。
  */
 export default async function RegisterPage() {
-  await checkAdminAuth();
+  await checkAdminAuth("/register-app");
   return (
     <iframe
       src="/register-ui/index.html"

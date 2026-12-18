@@ -29,7 +29,7 @@ async function withTimeout<T>(promise: PromiseLike<T>, ms: number, label: string
 // マルチテナント方針: 各 Vercel デプロイには NEXT_PUBLIC_CLINIC_ID が設定されており、
 // そのデプロイは「その clinic 専用」として動く。複数院に紐付くユーザーでも、
 // このデプロイの clinic_id に登録がなければ unauthorized 扱い。
-export async function checkAdminAuth(): Promise<AdminAuthInfo> {
+export async function checkAdminAuth(nextPath?: string): Promise<AdminAuthInfo> {
   const { createClient } = await import("@/lib/supabase/server");
   const supabase = await createClient();
 
@@ -45,7 +45,7 @@ export async function checkAdminAuth(): Promise<AdminAuthInfo> {
   }
 
   if (!user) {
-    redirect("/admin-login");
+    redirect(nextPath ? `/admin-login?next=${encodeURIComponent(nextPath)}` : "/admin-login");
   }
 
   const expectedClinicId = process.env.NEXT_PUBLIC_CLINIC_ID;
