@@ -358,6 +358,26 @@ export function getTimeSlotsForDate(
   return getTimeSlots(dateObj, { slotMinutes, schedule });
 }
 
+/**
+ * 夜のオンライン予約締切（本人の指示 2026-12-18、ボール接骨院のみ feature_flags でON）:
+ * 夜8時を過ぎたら、その日の夜10時以降開始の枠はオンライン予約できない。
+ * 20:00ちょうどはまだ可（2時間前制限でも22:00枠はちょうど2時間前で可のため揃える）。
+ * 翌日以降・22:00より前の枠には影響しない。管理画面の手動登録には使わない。
+ */
+export function isNightBookingCutoff(dateStr: string, timeStr: string, nowMs: number = Date.now()): boolean {
+  const [h, m] = timeStr.split(":").map(Number);
+  if (!Number.isFinite(h) || !Number.isFinite(m)) return false;
+  if (h * 60 + m < 22 * 60) return false;
+  const nowJst = new Date(nowMs + 9 * 3600000);
+  const y = nowJst.getUTCFullYear();
+  const mo = String(nowJst.getUTCMonth() + 1).padStart(2, "0");
+  const d = String(nowJst.getUTCDate()).padStart(2, "0");
+  if (dateStr !== `${y}-${mo}-${d}`) return false;
+  const nowMinutes = nowJst.getUTCHours() * 60 + nowJst.getUTCMinutes();
+  const nowSeconds = nowJst.getUTCSeconds();
+  return nowMinutes > 20 * 60 || (nowMinutes === 20 * 60 && nowSeconds > 0);
+}
+
 export function isTimeSlotWithinTwoHours(dateStrOrDate: Date | string, timeStr: string, isAdmin: boolean = false): boolean {
   if (isAdmin) return false;
   let dateStr = "";
