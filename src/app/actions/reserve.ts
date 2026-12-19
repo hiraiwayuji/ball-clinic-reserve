@@ -38,7 +38,8 @@ async function notifyOwner(
 
 import { createClient as createServerClient } from "@/lib/supabase/server";
 import { createClient as createSupabaseClient } from "@supabase/supabase-js";
-import { getTimeSlots, isDateWithinAllowedRange, isTimeSlotWithinTwoHours, isTodayJST, isAddonSpanWithinBusinessHours } from "@/lib/time-slots";
+import { getTimeSlots, isDateWithinAllowedRange, isTimeSlotWithinTwoHours, isTodayJST, isAddonSpanWithinBusinessHours, isNightBookingCutoff } from "@/lib/time-slots";
+import { isFeatureEnabled } from "@/lib/feature-flags";
 import { buildStaffSpans } from "@/lib/staff-spans";
 import { fetchStaffDateBreaks } from "@/lib/staff-break-overrides";
 import { getStaffSchedulesForDate } from "@/lib/staff-day-schedules";
@@ -160,6 +161,25 @@ function getAdminSupabase() {
 
 const DEFAULT_CLINIC_ID = PUBLIC_CLINIC_ID;
 const MAX_CAPACITY = 1; // 単一枠モード（AILUS/RELAQ等）の1枠あたり定員
+
+/**
+ * 夜のオンライン予約締切（feature_flags.night_booking_cutoff がONの院だけ）。
+ * 夜8時を過ぎたら当日の22:00以降開始枠をオンラインで受けない。
+ * フラグ取得に失敗したら従来どおり（締切なし）にする。管理画面の手動登録には使わない。
+ */
+async function isNightCutoffActive(db: any, dateStr: string, timeStr: string): Promise<boolean> {
+  if (!isNightBookingCutoff(dateStr, timeStr)) return false;
+  try {
+    const { data } = await db
+      .from("clinic_settings")
+      .select("feature_flags")
+      .eq("id", PUBLIC_CLINIC_ID)
+      .maybeSingle();
+    return isFeatureEnabled(data?.feature_flags, "night_booking_cutoff");
+  } catch {
+    return false;
+  }
+}
 
 // 日付文字列 "YYYY-MM-DD" の曜日(0=日)。既存の required_staff チェックと同じ算出方法で統一。
 function weekdayOf(dateStr: string): number {
@@ -922,6 +942,13 @@ export async function getDailyAvailability(
       }
     });
 
+    // 夜のオンライン予約締切（ONの院だけ）: 20時を過ぎたら当日の22時以降を表示上も予約不可にする
+    if (await isNightCutoffActive(supabase, dateStr, "22:00")) {
+      for (const key of ALL_DAY_BLOCKED) {
+        if (key >= "22:00") blockedSet.add(key);
+      }
+    }
+
     return Array.from(blockedSet);
   } catch (err) {
     console.error(err);
@@ -1003,6 +1030,11 @@ export async function createReservation(formData: FormData) {
     // 2時間前制限のチェック
     if (isTimeSlotWithinTwoHours(rawDate, time)) {
       return { success: false, error: "直前（2時間以内）のご予約はお電話またはLINEなどでお問い合わせください。" };
+    }
+
+    // 夜のオンライン予約締切（ONの院だけ）: 20時を過ぎたら当日の22時以降はオンライン不可
+    if (await isNightCutoffActive(getAdminSupabase() || await getSupabase(), rawDate, time)) {
+      return { success: false, error: "本日の22時以降のご予約は、20時を過ぎたためオンラインでは受け付けておりません。お電話またはLINEなどでお問い合わせください。" };
     }
 
     // 臨時営業日（clinic_special_days）による制限（休診・当日予約停止・臨時営業時間外）を弾く。
