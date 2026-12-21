@@ -263,11 +263,17 @@ function ReserveContent() {
           setSelectedStaffId(res.staffId);
         } else {
           setRequiredStaff(null);
+          // 担当固定でないメニューは初期選択をボールに戻す（2026-12-21 ぼーるくん指示）。
+          // 前に選んださみ等の担当が残らないようにする。選び直しは自由。
+          setSelectedStaffId((prev) => {
+            const ball = staffList.find((s) => s.name === "ボール");
+            return ball ? ball.id : prev;
+          });
         }
       })
       .catch(() => { if (!cancelled) setRequiredStaff(null); });
     return () => { cancelled = true; };
-  }, [selectedCourseId]);
+  }, [selectedCourseId, staffList]);
 
   // 担当固定コースで、選択済みの日付がそのスタッフの出勤日でなくなったら日時をクリア（選び直し）
   useEffect(() => {

@@ -198,6 +198,8 @@ function ReserveCalendarContent() {
   const [lanes, setLanes] = useState<Lane[]>([]);
   // 複数メニューを持つレーンを開いたときのメニュー選択用
   const [openLaneId, setOpenLaneId] = useState<string | null>(null);
+  // 埋まっている枠を押したときの「さみ先生ですか？」提案（2026-12-21 ぼーるくん指示）
+  const [samiSuggestSlot, setSamiSuggestSlot] = useState<string | null>(null);
   // 担当固定コース（さみ整体など）のスタッフ出勤日。設定時は出勤日以外を選べなくする。
   const [staffSchedule, setStaffSchedule] = useState<StaffSchedule | null>(null);
   const [staffScheduleName, setStaffScheduleName] = useState<string>("");
@@ -1082,7 +1084,32 @@ function ReserveCalendarContent() {
                   return true;
                 };
 
+                const samiLaneForSuggest = canPickStaff
+                  ? lanes.find((l) => l.staffName.includes("さみ") && (!l.schedule || isStaffAvailableOn(selectedDate, l.schedule)))
+                  : undefined;
                 return (
+                  <>
+                  {samiSuggestSlot && samiLaneForSuggest && selectedCourse?.required_staff_id !== samiLaneForSuggest.staffId && (
+                    <div className="mb-3 rounded-2xl border border-amber-800 bg-amber-950/60 p-3.5 text-sm text-amber-100 font-bold">
+                      {samiSuggestSlot} は予約が入っています。さみ先生ですか？
+                      <div className="mt-2 flex gap-2">
+                        <button
+                          type="button"
+                          onClick={() => { setSamiSuggestSlot(null); selectLaneCourse(samiLaneForSuggest.courses[0]); }}
+                          className="px-3.5 py-2 rounded-xl bg-amber-500 text-zinc-900 text-sm font-black"
+                        >
+                          さみ先生で見る
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setSamiSuggestSlot(null)}
+                          className="px-3.5 py-2 rounded-xl bg-zinc-800 border border-zinc-700 text-zinc-200 text-sm font-black"
+                        >
+                          いいえ
+                        </button>
+                      </div>
+                    </div>
+                  )}
                   <div className="grid grid-cols-3 sm:grid-cols-4 gap-2 mb-4">
                     {allSlots.map((slot) => {
                       const isBooked = dailySlots.includes(slot);
@@ -1103,14 +1130,22 @@ function ReserveCalendarContent() {
                       }
 
                       if (isBooked) {
+                        // ボール担当で埋まっていて、その日さみ先生が出勤なら
+                        // 押したときに「さみ先生ですか？」と切り替えを提案する。
+                        const samiLane = canPickStaff
+                          ? lanes.find((l) => l.staffName.includes("さみ") && (!l.schedule || isStaffAvailableOn(selectedDate, l.schedule)))
+                          : undefined;
+                        const showSuggest = samiLane && selectedCourse?.required_staff_id !== samiLane.staffId;
                         return (
-                          <div
+                          <button
                             key={slot}
+                            type="button"
+                            onClick={() => showSuggest && setSamiSuggestSlot(slot)}
                             className="flex flex-col items-center justify-center rounded-2xl border border-rose-900/40 bg-rose-950/40 py-3.5 px-2 select-none"
                           >
                             <span className="text-sm font-black text-rose-100/80 tabular-nums line-through">{slot}</span>
                             <span className="text-[10px] font-bold text-rose-300 mt-0.5">予約済</span>
-                          </div>
+                          </button>
                         );
                       }
 
@@ -1152,6 +1187,7 @@ function ReserveCalendarContent() {
                       );
                     })}
                   </div>
+                  </>
                 );
               })()}
 
