@@ -231,6 +231,15 @@ export function AddAppointmentDialog({
     }
   }, [open, defaultStaffId, staffList]);
 
+  // 担当の初期選択は「ボール」（2026-12-21 ぼーるくん指示）。
+  // 枠クリックで担当が決まっている場合（defaultStaffId）はそちらを優先し、
+  // 手で選び直した担当は上書きしない。ボールという担当がいない院では何もしない。
+  useEffect(() => {
+    if (!open || defaultStaffId || staffId) return;
+    const ball = staffList.find((s) => s.name === "ボール");
+    if (ball) setStaffId(ball.id);
+  }, [open, defaultStaffId, staffId, staffList]);
+
   // courses ロード完了後に defaultCourseId を再適用（同じ理由）
   useEffect(() => {
     if (open && defaultCourseId) {
@@ -252,9 +261,9 @@ export function AddAppointmentDialog({
       const c = courses.find((c) => c.id === p.lastCourseId);
       if (c && c.is_active) setCourseId(p.lastCourseId);
     }
-    if (p.lastStaffId && !staffId) {
-      setStaffId(p.lastStaffId);
-    }
+    // 担当は前回を引き継がない（2026-12-21 ぼーるくん指示）。
+    // 前回さみ担当でも、今回は初期選択のボールから始める。
+    // さみ整体ロング等の担当固定メニューを選べば担当は自動でその先生になる。
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, selectedPatient, courses, staffList]);
 
