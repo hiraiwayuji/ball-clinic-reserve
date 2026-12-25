@@ -1099,6 +1099,48 @@ function ReserveContent() {
                   </section>
                 )}
 
+                {/* 実費メニュー選択時の案内（2026-12-25 ぼーるくん指示）。
+                    小中高生は保険適用になる場合があるため保険施術を案内し、
+                    サッカーサポート・トレーニング希望はそのまま進める。 */}
+                {(() => {
+                  const selCourse = courses.find(c => c.id === selectedCourseId);
+                  if (!selCourse) return null;
+                  const isJippi = selCourse.name.includes("実費") || selCourse.name.includes("サッカー") || selCourse.name.includes("トレーニング");
+                  if (!isJippi) return null;
+                  const insuranceCourse = courses.find(c => c.name.includes("保険施術") && !c.is_bookable_addon);
+                  return (
+                    <section className={`${reserveFlow === "menu_first" ? "order-1" : "order-2"}`}>
+                      <div className="rounded-2xl border border-amber-400/40 bg-amber-400/10 p-4 text-sm text-amber-100 leading-relaxed">
+                        <p className="font-bold">小学生・中学生・高校生の方へ</p>
+                        <p className="mt-1 text-amber-100/90">
+                          痛みやケガの施術は、保険が適用になる場合があります。その場合は「保険施術」でご予約ください。
+                          サッカーサポートやトレーニングをご希望の場合は、このまま予約に進んでください。
+                          どちらか分からないときは、LINEでお気軽にお聞きください。こちらでご案内します。
+                        </p>
+                        <div className="mt-3 flex flex-wrap gap-2">
+                          {insuranceCourse && (
+                            <button
+                              type="button"
+                              onClick={() => setSelectedCourseId(insuranceCourse.id)}
+                              className="px-3.5 py-2 rounded-xl bg-amber-400 text-zinc-900 text-sm font-black"
+                            >
+                              保険施術に変える
+                            </button>
+                          )}
+                          <a
+                            href={LINE_URL}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="px-3.5 py-2 rounded-xl bg-white/10 border border-white/20 text-white text-sm font-black"
+                          >
+                            LINEで聞く
+                          </a>
+                        </div>
+                      </div>
+                    </section>
+                  );
+                })()}
+
                 {/* 水素を追加（施術の直後30分に水素予約も入れる）。ボール＝水素コースがある院のみ表示。 */}
                 {(() => {
                   const waterCourse = courses.find(c => c.name === "水素");
