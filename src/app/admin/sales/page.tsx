@@ -844,8 +844,13 @@ function SalesPageInner() {
                   })}
                 </div>
                 <p className="text-[10px] text-slate-500">
-                  ※ 保険＋自費＋鍼 など複数該当する場合は全て選択してください。<br />
+                  ※ 保険＋自費 など複数該当する場合は全て選択してください。<br />
                   　 0 円計上時は必須。区分は「設定」→「支払区分」で追加・編集できます。
+                </p>
+                {/* 水素・はぐくみの金額ルール（2026-12-25 ぼーるくん指示・ボール接骨院） */}
+                <p className="text-[10px] leading-relaxed text-cyan-700 dark:text-cyan-300 bg-cyan-50 dark:bg-cyan-950/40 border border-cyan-200 dark:border-cyan-900 rounded-md px-2 py-1.5">
+                  水素：実費施術と一緒なら無料／はぐくみ保険適用のときは500円／水素が初回は1,000円。<br />
+                  はぐくみ：自己負担600円は月初めの1回だけ。2回目以降は500円を残さず、実費の水素などがなければ0円です。
                 </p>
               </div>
 
