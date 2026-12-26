@@ -793,9 +793,12 @@ export default function ShiftCoordinationPage() {
           <div className="bg-amber-50 dark:bg-amber-950/30 border-2 border-amber-300 dark:border-amber-700 rounded-2xl p-4">
             <div className="flex items-center gap-2 mb-2">
               <AlertTriangle className="w-5 h-5 text-amber-500" />
-              <span className="font-black text-amber-800 dark:text-amber-200">未提出 {unsubmitted.length}名</span>
+              <span className="font-black text-amber-800 dark:text-amber-200">{month && format(month, "yyyy年M月", { locale: ja })}分 未提出 {unsubmitted.length}名</span>
               <span className="text-xs text-amber-600">/ 全{total}名中 {submissions.length}名提出済み</span>
             </div>
+            <p className="text-xs text-amber-700 dark:text-amber-300 mb-2">
+              ※ 表示中の月の提出状況です。前の月分を提出済みでも、この月分が未提出ならここに出ます。提出が不要な担当（院名・教室用など）が含まれる場合は、設定でその担当を非表示にすると未提出に数えられなくなります。
+            </p>
             <div className="flex flex-wrap gap-2">
               {unsubmitted.map((s) => (
                 <span key={s.id} className="inline-flex items-center gap-1.5 bg-white dark:bg-slate-800 border border-amber-300 rounded-full px-3 py-1 text-sm font-bold text-slate-700 dark:text-slate-200">
