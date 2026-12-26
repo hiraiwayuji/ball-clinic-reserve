@@ -117,7 +117,7 @@ export async function GET(req: NextRequest) {
   // アクティブスタッフ（LINE連携状況込み）
   const { data: staffRows } = await db
     .from("reservation_staff").select("id, name, email, line_user_id")
-    .eq("clinic_id", CLINIC_ID).eq("is_active", true);
+    .eq("clinic_id", CLINIC_ID).eq("is_active", true).eq("shift_request_required", true);
   const staff = (staffRows ?? []) as Staff[];
 
   // ── 募集ラウンド運用（登録があればこちらを使う） ─────────────

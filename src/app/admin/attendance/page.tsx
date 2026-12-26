@@ -11,7 +11,7 @@ import {
 } from "lucide-react";
 import {
   getAttendanceSettings, setAttendanceSettings, listStaffWages, setStaffWage, getAttendanceReport,
-  getAttendanceDeviceSettings, setAttendancePasscode, setAttendanceDeviceLock,
+  getAttendanceDeviceSettings, setAttendancePasscode, setAttendanceDeviceLock, revokeAttendanceDevices,
   getWageGate, setWagePasscode, unlockWageView, lockWageView, setAttendanceTimes,
   getMonthlyAttendanceForExcel, getAttendanceClinicName,
   type AttendanceConfig, type OwnerStaffWage, type AttendanceReportRecord, type AttendanceSummary, type AttendanceJudgment,
@@ -395,10 +395,18 @@ export default function AttendanceAdminPage() {
         </label>
 
         {deviceLock && (
+          <>
           <p className="text-[11px] text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-lg p-2 flex items-start gap-1.5">
             <CheckCircle2 className="w-3.5 h-3.5 mt-0.5 shrink-0" />
             オンです。院のパソコンで打刻ページを開き、上のパスワードを一度入力して登録してください。
           </p>
+          <button
+            onClick={async () => { if (!confirm("登録済みの打刻パソコンをすべて無効にしますか？新しいパソコンでパスワードを入れ直す必要があります。")) return; const r = await revokeAttendanceDevices(); toast[r.success ? "success" : "error"](r.success ? "登録済みパソコンを無効にしました。新しいパソコンで登録し直してください" : (r.error ?? "失敗しました")); }}
+            className="w-full rounded-xl border border-rose-300 text-rose-700 text-sm font-bold py-2"
+          >
+            打刻パソコンを変更する（登録済みをすべて無効にする）
+          </button>
+          </>
         )}
       </div>
 

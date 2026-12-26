@@ -161,6 +161,7 @@ export async function listShiftCoordination(month: string): Promise<{
     .select("id, name, display_color")
     .eq("clinic_id", clinicId)
     .eq("is_active", true)
+    .eq("shift_request_required", true)
     .order("sort_order")
     .order("created_at");
   const staff = (staffRows ?? []) as ShiftStaff[];

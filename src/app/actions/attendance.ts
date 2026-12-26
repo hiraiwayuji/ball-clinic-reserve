@@ -202,12 +202,12 @@ export type AttendanceGate = {
 export async function getAttendanceGate(): Promise<AttendanceGate> {
   const { data } = await admin()
     .from("clinic_settings")
-    .select("attendance_device_lock")
+    .select("attendance_device_lock, attendance_device_version")
     .eq("id", PUBLIC_CLINIC_ID)
     .maybeSingle();
   const deviceLock = !!data?.attendance_device_lock;
   if (!deviceLock) return { deviceLock: false, unlocked: true };
-  return { deviceLock: true, unlocked: await isAttendanceDeviceUnlocked(PUBLIC_CLINIC_ID) };
+  return { deviceLock: true, unlocked: await isAttendanceDeviceUnlocked(PUBLIC_CLINIC_ID, Number(data?.attendance_device_version ?? 0)) };
 }
 
 /**
@@ -219,14 +219,14 @@ export async function unlockAttendanceDevice(
 ): Promise<{ success: boolean; error?: string }> {
   const { data } = await admin()
     .from("clinic_settings")
-    .select("attendance_device_lock, attendance_passcode_hash")
+    .select("attendance_device_lock, attendance_passcode_hash, attendance_device_version")
     .eq("id", PUBLIC_CLINIC_ID)
     .maybeSingle();
   // そもそもロックしていなければ登録不要
   if (!data?.attendance_device_lock) return { success: true };
   const ok = await verifyAttendancePasscode(passcode, data?.attendance_passcode_hash as string | null);
   if (!ok) return { success: false, error: "パスワードが違います" };
-  await setAttendanceDeviceUnlocked(PUBLIC_CLINIC_ID);
+  await setAttendanceDeviceUnlocked(PUBLIC_CLINIC_ID, Number(data?.attendance_device_version ?? 0));
   return { success: true };
 }
 
@@ -237,11 +237,11 @@ export async function unlockAttendanceDevice(
 async function ensureDeviceAllowed(): Promise<{ ok: boolean; error?: string }> {
   const { data } = await admin()
     .from("clinic_settings")
-    .select("attendance_device_lock")
+    .select("attendance_device_lock, attendance_device_version")
     .eq("id", PUBLIC_CLINIC_ID)
     .maybeSingle();
   if (!data?.attendance_device_lock) return { ok: true };
-  if (await isAttendanceDeviceUnlocked(PUBLIC_CLINIC_ID)) return { ok: true };
+  if (await isAttendanceDeviceUnlocked(PUBLIC_CLINIC_ID, Number(data?.attendance_device_version ?? 0))) return { ok: true };
   return { ok: false, error: "この端末では打刻できません。院のパソコンで行ってください。" };
 }
 
@@ -682,7 +682,7 @@ export async function getAttendanceDeviceSettings(): Promise<AttendanceDeviceSet
   const supabase = await createClient();
   const { data } = await supabase
     .from("clinic_settings")
-    .select("attendance_device_lock, attendance_passcode_hash")
+    .select("attendance_device_lock, attendance_passcode_hash, attendance_device_version")
     .eq("id", process.env.NEXT_PUBLIC_CLINIC_ID!)
     .maybeSingle();
   return {
@@ -729,6 +729,17 @@ export async function setAttendanceDeviceLock(
     .from("clinic_settings")
     .update({ attendance_device_lock: enabled })
     .eq("id", clinicId);
+  return error ? { success: false, error: error.message } : { success: true };
+}
+
+/** オーナー：登録済みの打刻パソコンをすべて無効にする（パソコン変更時） */
+export async function revokeAttendanceDevices(): Promise<{ success: boolean; error?: string }> {
+  const { clinicId } = await requireRole(["owner"]);
+  const { createClient } = await import("@/lib/supabase/server");
+  const supabase = await createClient();
+  const { data } = await supabase.from("clinic_settings").select("attendance_device_version").eq("id", clinicId).maybeSingle();
+  const next = Number(data?.attendance_device_version ?? 0) + 1;
+  const { error } = await supabase.from("clinic_settings").update({ attendance_device_version: next }).eq("id", clinicId);
   return error ? { success: false, error: error.message } : { success: true };
 }
 

@@ -58,9 +58,9 @@ export async function verifyAttendancePasscode(
 }
 
 /** この端末を「院のPC」として登録（解錠 Cookie を発行）。 */
-export async function setAttendanceDeviceUnlocked(clinicId: string): Promise<void> {
+export async function setAttendanceDeviceUnlocked(clinicId: string, version = 0): Promise<void> {
   const expiry = Date.now() + TTL_MS;
-  const sig = await hmacHex(`${clinicId}:${expiry}`);
+  const sig = await hmacHex(`${clinicId}:${version}:${expiry}`);
   const store = await cookies();
   store.set({
     name: COOKIE_NAME,
@@ -79,7 +79,7 @@ export async function clearAttendanceDeviceUnlocked(): Promise<void> {
 }
 
 /** この端末が登録済み（解錠済み）か。 */
-export async function isAttendanceDeviceUnlocked(clinicId: string): Promise<boolean> {
+export async function isAttendanceDeviceUnlocked(clinicId: string, version = 0): Promise<boolean> {
   const store = await cookies();
   const v = store.get(COOKIE_NAME)?.value;
   if (!v) return false;
@@ -87,7 +87,7 @@ export async function isAttendanceDeviceUnlocked(clinicId: string): Promise<bool
   const expiry = Number(expiryStr);
   if (!expiry || Number.isNaN(expiry)) return false;
   if (expiry < Date.now()) return false;
-  const expected = await hmacHex(`${clinicId}:${expiry}`);
+  const expected = await hmacHex(`${clinicId}:${version}:${expiry}`);
   return expected === sig;
 }
 
