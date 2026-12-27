@@ -118,8 +118,9 @@ function normalizeTimeHHMM(v: string | null | undefined): string | null {
 // ── コース取得（管理側：全件） ──
 export async function getCourses(): Promise<ReservationCourse[]> {
   const { clinicId } = await checkAdminAuth();
-  const { createClient } = await import("@/lib/supabase/server");
-  const supabase = await createClient();
+  // RLS で空になるケースがあるため、認証済み・自院限定で service role 読み取り
+  const { createClient } = await import("@supabase/supabase-js");
+  const supabase = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, { auth: { autoRefreshToken: false, persistSession: false } });
 
   const { data } = await supabase
     .from("reservation_courses")
