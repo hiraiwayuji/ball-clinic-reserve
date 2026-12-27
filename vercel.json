@@ -23,6 +23,10 @@
     {
       "path": "/api/cron/shift-requests",
       "schedule": "10 0 * * *"
+    },
+    {
+      "path": "/api/cron/attendance-alert",
+      "schedule": "*/5 * * * *"
     }
   ]
 }
