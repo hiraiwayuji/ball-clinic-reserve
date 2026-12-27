@@ -179,6 +179,7 @@ export async function listStaffLineStatus(): Promise<StaffLineStatus[]> {
     .select("id, name, display_color, line_user_id")
     .eq("clinic_id", clinicId)
     .eq("is_active", true)
+    .eq("shift_request_required", true)
     .order("sort_order")
     .order("created_at");
   return (data ?? []).map((s) => ({
